@@ -1,10 +1,10 @@
 name: Daily Instagram Tracker
 
 on:
-  schedule:
-    # Executa automaticamente todos os dias às 09:00 UTC
-    - cron: '0 9 * * *'
-  workflow_dispatch: # Permite a execução manual através do botão "Run workflow"
+  # Volta a ativar as 2 linhas seguintes quando tiveres o token:
+  # schedule:
+  #   - cron: '17 9 * * *'
+  workflow_dispatch:
 
 jobs:
   track:
@@ -17,7 +17,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-          
+
       - name: Instalar dependências
         run: pip install requests gspread
 
@@ -26,4 +26,5 @@ jobs:
         env:
           GOOGLE_CREDS: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
           INSTA_TOKEN: ${{ secrets.INSTA_TOKEN }}
-          FAKE_FOLLOWERS: "1234"  # descomenta para testar só o Google Sheet
+          SHEET_ID: ${{ secrets.SHEET_ID }} # opcional
+          FAKE_FOLLOWERS: '1234' # apaga esta linha quando tiveres o token
