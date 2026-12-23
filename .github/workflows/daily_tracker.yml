@@ -1,9 +1,8 @@
 name: Daily Instagram Tracker
 
 on:
-  # Volta a ativar as 2 linhas seguintes quando tiveres o token:
-  # schedule:
-  #   - cron: '17 9 * * *'
+  schedule:
+    - cron: '17 9 * * *' # todos os dias às 09:17 UTC
   workflow_dispatch:
 
 jobs:
@@ -27,4 +26,3 @@ jobs:
           GOOGLE_CREDS: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
           INSTA_TOKEN: ${{ secrets.INSTA_TOKEN }}
           SHEET_ID: '1_kzyZriDUJWh9T3Uiu_4dcjVyvpjdGsgTgXWpKe5UoU'
-          FAKE_FOLLOWERS: '1234' # apaga esta linha quando tiveres o token
