@@ -12,7 +12,7 @@ SHEET_NAME = "Instagram_Festival_Tracker"
 API_URL = "https://graph.instagram.com/v23.0"
 LISBON = ZoneInfo("Europe/Lisbon")
 
-BACKFILL_DAYS = 90
+BACKFILL_DAYS = 90  # máximo que o Instagram guarda; nunca recua além da 1.ª data da folha
 MAX_EMPTY_DAYS = 3  # dias seguidos sem dados que ainda contam como "sem alterações"
 DONE_CELL = "B1"  # a nota nesta célula indica que o histórico já foi preenchido
 
@@ -85,12 +85,12 @@ def get_daily_change(user_id, day):
     return counts.get("FOLLOWER", 0), counts.get("NON_FOLLOWER", 0)
 
 
-def estimate_history(user_id, today, followers):
+def estimate_history(user_id, today, followers, days):
     """Recua dia a dia a partir do total de hoje, descontando entradas e saídas."""
     history = {}
     total = followers
     gained = lost = empty = 0
-    for offset in range(BACKFILL_DAYS):
+    for offset in range(days):
         day = today - datetime.timedelta(days=offset)
         change = get_daily_change(user_id, day)
         if change is None:
@@ -114,38 +114,39 @@ def estimate_history(user_id, today, followers):
     return history
 
 
-def write_history(sheet, history):
-    """Preenche só células vazias e cria no topo as linhas de dias que faltem."""
-    dates = sheet.col_values(1, value_render_option="UNFORMATTED_VALUE")
-    values = sheet.col_values(2, value_render_option="UNFORMATTED_VALUE")
+def days_in_sheet(dates, today):
+    """Quantos dias é preciso recuar até à primeira data da folha (no máximo 90)."""
+    for back in range(BACKFILL_DAYS, 0, -1):
+        if find_row(dates, today - datetime.timedelta(days=back)):
+            return back
+    return 0
 
-    updates, missing = [], []
+
+def write_history(sheet, dates, history):
+    """Preenche só células vazias de datas que já existem na folha."""
+    values = sheet.col_values(2, value_render_option="UNFORMATTED_VALUE")
+    updates = []
     for day, total in sorted(history.items()):
         row = find_row(dates, day)
-        if row is None:
-            missing.append((day, total))
-        elif row > len(values) or values[row - 1] == "":
+        if row and (row > len(values) or values[row - 1] == ""):
             updates.append({"range": f"B{row}", "values": [[total]]})
     if updates:
         sheet.batch_update(updates)
-
-    # Dias anteriores à primeira data da folha entram antes dela
-    known = [(find_row(dates, day), day) for day in history if find_row(dates, day)]
-    inserted = []
-    if known:
-        first_row, first_day = min(known)
-        inserted = [[day.isoformat(), total] for day, total in missing if day < first_day]
-        if inserted:
-            sheet.insert_rows(inserted, row=first_row, value_input_option="USER_ENTERED")
-    print(f"Histórico: {len(updates)} dias preenchidos e {len(inserted)} linhas novas no topo.")
-    return len(updates) + len(inserted)
+    print(f"Histórico: {len(updates)} dias preenchidos.")
+    return len(updates)
 
 
 def backfill_once(sheet, user_id, today, followers):
     if sheet.get_note(DONE_CELL):
         return
-    print(f"A preencher os últimos {BACKFILL_DAYS} dias (só acontece uma vez)...")
-    if write_history(sheet, estimate_history(user_id, today, followers)):
+    dates = sheet.col_values(1, value_render_option="UNFORMATTED_VALUE")
+    days = days_in_sheet(dates, today)
+    if not days:
+        print("Histórico: a folha não tem datas anteriores a hoje.")
+        return
+    first_day = today - datetime.timedelta(days=days)
+    print(f"A preencher o histórico desde {first_day:%d/%m/%Y} (só acontece uma vez)...")
+    if write_history(sheet, dates, estimate_history(user_id, today, followers, days)):
         sheet.insert_note(
             DONE_CELL,
             f"Histórico estimado preenchido em {today:%d/%m/%Y}. Apaga esta nota para repetir.",
