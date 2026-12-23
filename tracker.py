@@ -45,11 +45,19 @@ def get_instagram_followers():
 
 
 def append_to_sheets(date_str, followers):
-    """Autentica com a service account e adiciona uma linha ao Google Sheets."""
+    """Escreve os seguidores na linha da data de hoje; se não existir, acrescenta uma linha."""
     creds_dict = json.loads(os.environ["GOOGLE_CREDS"])
     client = gspread.service_account_from_dict(creds_dict)
     sheet = client.open(SHEET_NAME).sheet1
-    sheet.append_row([date_str, followers], value_input_option="USER_ENTERED")
+
+    dates = sheet.col_values(1)  # coluna A, tal como aparece na folha
+    if date_str in dates:
+        row = dates.index(date_str) + 1
+        sheet.update_cell(row, 2, followers)
+        print(f"Atualizada a linha {row}.")
+    else:
+        sheet.append_row([date_str, followers], value_input_option="USER_ENTERED")
+        print("Data não encontrada na folha; linha acrescentada no fim.")
 
 
 if __name__ == "__main__":
