@@ -74,9 +74,10 @@ def open_sheet():
     try:
         # Com SHEET_ID não é preciso ter a Google Drive API ativa
         book = client.open_by_key(sheet_id) if sheet_id else client.open(SHEET_NAME)
-    except (gspread.exceptions.SpreadsheetNotFound, PermissionError):
+    except (gspread.exceptions.SpreadsheetNotFound, PermissionError) as e:
         raise RuntimeError(
             f"Folha não encontrada ou sem acesso. Partilha-a como Editor com {creds.get('client_email')}"
+            f" e confirma que a Google Sheets API está ativa. Detalhe: {e.__cause__ or e}"
         ) from None
     return book.sheet1
 
@@ -97,6 +98,7 @@ def find_row(values, day):
 def save_followers(day, followers):
     """Escreve os seguidores na linha do dia; se não existir, acrescenta uma linha."""
     sheet = open_sheet()
+    print(f"A escrever em: {sheet.spreadsheet.title} / {sheet.title} / {sheet.url}")
     dates = sheet.col_values(1, value_render_option="UNFORMATTED_VALUE")
     row = find_row(dates, day)
     if row:

@@ -26,5 +26,5 @@ jobs:
         env:
           GOOGLE_CREDS: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
           INSTA_TOKEN: ${{ secrets.INSTA_TOKEN }}
-          SHEET_ID: ${{ secrets.SHEET_ID }} # opcional
+          SHEET_ID: '1_kzyZriDUJWh9T3Uiu_4dcjVyvpjdGsgTgXWpKe5UoU'
           FAKE_FOLLOWERS: '1234' # apaga esta linha quando tiveres o token
